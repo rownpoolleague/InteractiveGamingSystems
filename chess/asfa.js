@@ -1,3 +1,3 @@
 const APP_CONFIG = {
-    APPSCRIPT_URL: "https://script.google.com/macros/s/AKfycbziSPRdklvbNIaGdc3-VsnxWTpYE1avPjlkgwLLAg3XDX8J5I31DH9IyfiUV6o-duDXEA/exec"
+    APPSCRIPT_URL: "https://script.google.com/macros/s/AKfycbxlLU6tNTNMzKxr6KyIBIY3tG4RIE9n3uWlTn71GXXjt6PX2xqs6Lvgjw7y7PkWSVHHQw/exec"
 };
