@@ -28,7 +28,7 @@
             box-shadow: 0 4px 6px rgba(0,0,0,0.3);
             z-index: 1000;
         }
-      h1 {
+        h1 {
             text-align: center;
             font-size: 28px;
             margin-bottom: 20px;
@@ -104,45 +104,46 @@
 </div>
 
 <script>
-const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRKWq0iNE4_nidRdNK0iYR_iEIn77wjygZa4k_YzwsDR_9yO2nz9BCMnjgjaijwV69pG-rA_ANttdor/pub?gid=445927535&single=true&output=csv";
+const SHEET_ID = "1H6oC4cVFlVtVZ_7g0KuTXz4b3GOmXpQ0lgWfAMgjQg4";
+const TAB_NAME = "Calendar";
+const SHEET_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(TAB_NAME)}`;
+
 function parseEventDate(monthWord, dayWord) {
     const currentYear = new Date().getFullYear();
-    const month = new Date(`${monthWord} 1, ${currentYear}`).getMonth(); 
-    const day = parseInt(dayWord.replace(/\D/g, "")); 
-    
+    const month = new Date(`${monthWord} 1, ${currentYear}`).getMonth();
+    const day = parseInt(dayWord.replace(/\D/g, ""));
+
     let eventDate = new Date(currentYear, month, day);
     const today = new Date();
-    today.setHours(0,0,0,0);
+    today.setHours(0, 0, 0, 0);
 
-    // If the event date is more than a month in the past relative to today, 
-    // it's likely an event for early next year (e.g., January 2027 viewed in December 2026)
     if (eventDate < today && (today - eventDate) > 30 * 24 * 60 * 60 * 1000) {
         eventDate.setFullYear(currentYear + 1);
     }
-    
+
     return eventDate;
 }
-fetch(CSV_URL)
+
+fetch(SHEET_URL)
     .then(r => r.text())
     .then(text => {
-        const rows = text.split("\n").map(r => r.split(","));
+        const jsonString = text.substring(47).slice(0, -2);
+        const data = JSON.parse(jsonString);
+        const rows = data.table.rows;
         const eventsDiv = document.getElementById("events");
-        eventsDiv.innerHTML = ""; // Clear loader
-        
-        const seen = new Set();
-        const rowCount = rows.length;
-        const colCount = rows[0].length;
+        eventsDiv.innerHTML = "";
 
+        const seen = new Set();
+        const colCount = data.table.cols.length;
         const today = new Date();
-        today.setHours(0,0,0,0);
+        today.setHours(0, 0, 0, 0);
 
         for (let c = 0; c < colCount; c++) {
-            for (let r = 0; r < rowCount; r++) {
+            for (let r = 0; r < rows.length; r++) {
+                const cellObj = rows[r].c[c];
+                if (!cellObj || cellObj.v === null || cellObj.v === undefined) continue;
 
-                let cell = rows[r][c];
-                if (!cell) continue;
-
-                cell = cell.replace(/\r/g, "").trim();
+                const cell = String(cellObj.f ?? cellObj.v).replace(/\r/g, "").trim();
                 if (!cell) continue;
 
                 const firstLine = cell.split("\n").map(x => x.trim()).filter(x => x)[0];
@@ -159,8 +160,7 @@ fetch(CSV_URL)
                 const note = words.slice(2).join(" ");
 
                 const eventDate = parseEventDate(monthWord, dayWord);
-
-                if (eventDate < today) continue;
+                if (isNaN(eventDate.getTime()) || eventDate < today) continue;
 
                 const date = monthWord + " " + dayWord;
 
